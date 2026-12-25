@@ -7,10 +7,17 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #if defined(__GNUG__)
 #include <cstddef>
 #endif
+
+static void get_base_address(void* target_addr, size_t target_byte_count, void* base_addr_result, size_t* true_byte_count);
+
+static bool translate_file_access_level(
+    FileAccessLevelFlags file_access_flags,
+    int* out_native_flags);
 
 static bool translate_mapping_permissions(
     enum MappingPermissionsFlags permissions,
@@ -21,20 +28,27 @@ static bool translate_page_permissions(
     int* outProtection,
     int* outMappingFlags);
 
-bool get_file_handle(char const * const path,
-	FileHandle* outHandle,
-	enum FilePermission filePerm,
-	enum FileShareModeFlags share_mode,
-	enum FileOp fileOp,
-	enum FileAttributeFlags fileAttribs)
+bool map_file(const char *const path, FileHandle *p_out_handle, FileAccessLevelFlags access_flags)
 {
+    if (path == NULL || p_out_handle == NULL || access_flags == FA_Invalid)
+    {
+        return false;
+    }
+    int out_native_flags = -1;
+    p_out_handle->file_ref = open(path,
+        translate_file_access_level(access_flags, &out_native_flags)
+    );
 
-
-    // mmap();
+    return !(p_out_handle->file_ref == -1);
 }
 
-bool get_file_handle_readonly(char const * const path, FileHandle* outHandle)
+bool map_file_readonly(char const * const path, FileHandle* outHandle)
 {
+    if (path == NULL)
+    {
+        return false;
+    }
+
     outHandle->file_ref = open(path, O_RDONLY);
     if (outHandle->file_ref == -1)
     {
@@ -43,208 +57,181 @@ bool get_file_handle_readonly(char const * const path, FileHandle* outHandle)
     return true;
 }
 
-void query_file_size(FileHandle * const fileHandle)
+bool query_file_size(FileHandle * const p_file_handle)
 {
-    struct stat st;
-
-    if (fstat(fileHandle->file_ref, &st) == -1)
-    {
-        fileHandle->total_bytes = 0;
-    }
-
-    fileHandle->total_bytes = st.st_size;
-}
-
-bool close_file_handle(FileHandle* fileHandle)
-{
-    if (fileHandle == NULL)
+    if (p_file_handle == NULL)
     {
         return false;
     }
 
-    const bool result = close(fileHandle->file_ref) == 0;
+    struct stat st;
+
+    if (fstat(p_file_handle->file_ref, &st) == -1)
+    {
+        p_file_handle->total_bytes = 0;
+        return false;
+    }
+
+    p_file_handle->total_bytes = st.st_size;
+    return true;
+}
+
+bool unmap_file(FileHandle * const p_file_handle)
+{
+    if (p_file_handle == NULL)
+    {
+        return false;
+    }
+
+    const bool result = close(p_file_handle->file_ref) == 0;
     if (result)
     {
-        fileHandle->page_ref = NULL;
-        fileHandle->total_bytes = 0;
+        p_file_handle->page_ref = NULL;
+        p_file_handle->total_bytes = 0;
     }
 
     return result;
 }
 
-bool map_file(FileHandle * const fileHandle,
-	const char* sharedName,
-	enum PagePermissionFlags pagePerm,
-	unsigned long maxSizeHighBit,
-	unsigned long maxSizeLowBit )
+bool map_view(
+    FileHandle* const p_in_file_handle,
+    MappedView* const p_out_view_handle,
+    FileViewPermissionFlags permission_flags,
+    ViewAccessPermissions view_access_flags,
+    unsigned long long bytes,
+    unsigned long long offset_bytes)
 {
-    return (fileHandle != NULL) && (sharedName != NULL);
-}
-
-bool close_file_mapping(FileHandle * const fileHandle)
-{
-    return (fileHandle != NULL);
-}
-
-bool map_view(FileHandle* const fileHandle, MappedView* outView,
-	enum MappingPermissionsFlags mapPerm,
-	unsigned long offsetHighBit,
-	unsigned long offsetLowBit,
-	unsigned long long byteCount)
-{
-    if (!fileHandle || !outView || fileHandle->file_ref < 0)
+    if (!p_in_file_handle || !p_out_view_handle || p_in_file_handle->file_ref < 0)
     {
+        fprintf(stderr, "map_view(): Invalid reference(s) were provided.\n");
         return false;
     }
 
-    uint64_t offset =
-        ((uint64_t)offsetHighBit << 32) |
-        (uint64_t)offsetLowBit;
-
-    if (byteCount == 0 ||
-        offset > fileHandle->total_bytes ||
-        byteCount > fileHandle->total_bytes - offset)
+    if (bytes == 0 ||
+        offset_bytes > p_in_file_handle->total_bytes ||
+        bytes > p_in_file_handle->total_bytes - offset_bytes)
     {
         return false;
     }
-
-    int prot = 0;
-
-    if (mapPerm & MPERM_Read)
-        prot |= PROT_READ;
-
-    if (mapPerm & MPERM_Write)
-        prot |= PROT_WRITE;
-
-    if (mapPerm & MPERM_AllAccess)
-        prot |= PROT_EXEC;
 
     long pageSize = sysconf(_SC_PAGESIZE);
 
     if (pageSize <= 0)
+    {
+        fprintf(stderr, "map_view(): Failed to request system page size.\n");
         return false;
+    }
 
-    uint64_t alignedOffset =
-        offset - (offset % (uint64_t)pageSize);
+    uint64_t aligned_offset = offset_bytes - (offset_bytes % (uint64_t)pageSize);
 
-    size_t delta = (size_t)(offset - alignedOffset);
+    size_t delta = (size_t)(offset_bytes - aligned_offset);
 
-    if (byteCount > SIZE_MAX - delta)
+    if (bytes > SIZE_MAX - delta)
+    {
+        fprintf(stderr, "map_view(): Requested bytes is larger than architecture allows!\n");
         return false;
+    }
 
-    size_t mappedSize = (size_t)byteCount + delta;
+    size_t mappedSize = (size_t)bytes + delta;
 
     void* address = mmap(
         NULL,
         mappedSize,
-        prot,
-        MAP_PRIVATE,
-        fileHandle->file_ref,
-        (off_t)alignedOffset
+        permission_flags,
+        view_access_flags,
+        p_in_file_handle->file_ref,
+        (off_t)aligned_offset
     );
 
     if (address == MAP_FAILED)
+    {
+        fprintf(stderr, "map_view(): mmap() invocation failed.\n");
         return false;
+    }
 
-    outView->data = (char*)address + delta;
-    outView->size = (size_t)byteCount;
+    p_out_view_handle->data = (char*)address + delta;
+    p_out_view_handle->size = (size_t)bytes;
 
     return true;
 }
 
-bool unmap_view(MappedView* const viewHandle)
+bool unmap_view(MappedView * const p_view_handle)
 {
-    if (viewHandle == NULL)
+    if (p_view_handle == NULL || p_view_handle->data == NULL || p_view_handle->size <= 0)
     {
+        fprintf(stderr, "unmap_view(): View handle reference or data of reference were invalid.\n");
         return false;
     }
 
-    const int unmap_status_code = munmap(viewHandle->data, viewHandle->size);
-    viewHandle->data = NULL;
-    viewHandle->size = 0;
+    void* base_addr = NULL;
+    size_t total_size = 0;
+    get_base_address(p_view_handle->data, p_view_handle->size, base_addr, &total_size);
 
-    return unmap_status_code == 0;
+    const int unmap_status_code = munmap(base_addr, total_size);
+    const bool is_success = unmap_status_code == 0;
+    if (is_success)
+    {
+        p_view_handle->data = NULL;
+        p_view_handle->size = 0;
+    }
+    else {
+        perror("unmap_view(): munmap() failed.\n");
+    }
+
+    return is_success;
 }
 
 /////////////////////////// STATICS //////////////////////////////////
 
-static bool translate_page_permissions(
-    enum PagePermissionFlags permissions,
-    int* outProtection,
-    int* outMappingFlags)
+static void get_base_address(
+    void* target_addr, size_t target_byte_count,
+    void* base_addr_result, size_t* true_byte_count)
 {
-    if (!outProtection || !outMappingFlags)
-        return false;
-
-    *outProtection = PROT_NONE;
-    *outMappingFlags = MAP_SHARED;
-
-    switch (permissions)
+    if (target_addr == NULL)
     {
-        case PPERM_NoAccess:
-            *outProtection = PROT_NONE;
-            break;
-
-        case PPERM_ReadOnly:
-            *outProtection = PROT_READ;
-            break;
-
-        case PPERM_ReadWrite:
-            *outProtection = PROT_READ | PROT_WRITE;
-            break;
-
-        case PPERM_WriteCopy:
-            *outProtection = PROT_READ | PROT_WRITE;
-            *outMappingFlags = MAP_PRIVATE;
-            break;
-
-        case PPERM_Execute:
-            *outProtection = PROT_EXEC;
-            break;
-
-        case PPERM_Execute_Read:
-            *outProtection = PROT_EXEC | PROT_READ;
-            break;
-
-        case PPERM_Execute_ReadWrite:
-            *outProtection = PROT_EXEC | PROT_READ | PROT_WRITE;
-            break;
-
-        case PPERM_Execute_WriteCopy:
-            *outProtection = PROT_EXEC | PROT_READ | PROT_WRITE;
-            *outMappingFlags = MAP_PRIVATE;
-            break;
-
-        default:
-            return false;
+        fprintf(stderr, "get_base_address(): target_addr reference is null.\n");
+        return;
+    }
+    if (true_byte_count == NULL)
+    {
+        fprintf(stderr, "get_base_address(): true_byte_count reference is null.\n");
+        return;
     }
 
-    return true;
+    const uintptr_t PAGE_SIZE = (uintptr_t)sysconf(_SC_PAGESIZE);
+    const uintptr_t ADDR = (uintptr_t)(target_addr);
+    const uintptr_t OFFSET_IN_PAGE = ADDR % PAGE_SIZE;
+
+    base_addr_result = (void*)(ADDR - OFFSET_IN_PAGE);
+    *true_byte_count = target_byte_count + OFFSET_IN_PAGE;
 }
 
-static bool translate_mapping_permissions
-(
-    enum MappingPermissionsFlags permissions,
-    int* outProtection)
+
+static bool translate_file_access_level(
+    FileAccessLevelFlags file_access_flags,
+    int* out_native_flags)
 {
-    if (!outProtection)
+    if (out_native_flags == NULL)
+    {
         return false;
+    }
 
-    int prot = 0;
-
-    if (permissions & MPERM_Read)
-        prot |= PROT_READ;
-
-    if (permissions & MPERM_Write)
-        prot |= PROT_WRITE;
-
-    if (permissions & MPERM_AllAccess)
-        prot |= PROT_READ | PROT_WRITE;
-
-    if (prot == 0)
-        return false;
-
-    *outProtection = prot;
+    switch (file_access_flags)
+    {
+        case FA_Invalid:
+            return false;
+        case FA_All:
+            *out_native_flags = O_RDWR;
+            break;
+        case (FA_Write | FA_Read):
+            *out_native_flags = O_RDWR;
+            break;
+        case FA_Read:
+            *out_native_flags = O_RDONLY;
+            break;
+        case FA_Exec:
+            return false;
+    }
 
     return true;
 }

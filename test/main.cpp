@@ -66,7 +66,7 @@ int main()
         .total_bytes = 0,
     };
 
-    get_file_handle_readonly(path, &file_handle);
+    map_file(path, &file_handle, FileAccessLevelFlags::FA_Read);
 
     query_file_size(&file_handle);
 
@@ -74,7 +74,7 @@ int main()
 
 
     MappedView view { .data = NULL, .size = 0 };
-    const bool is_map_view_success = map_view(&file_handle, &view, MappingPermissionsFlags::MPERM_AllAccess, 0, 0, 57);
+    const bool is_map_view_success = map_view(&file_handle, &view, FileViewPermissionFlags::FVP_Read, ViewAccessPermissions::VAP_Private, 55, 11);
     if (!is_map_view_success)
     {
         std::cerr << "Failed to map view with map_view. \n";
@@ -83,13 +83,15 @@ int main()
     char* bytes = (char*)view.data;
     fwrite(bytes, 1, view.size, stdout);
 
+    std::cout << std::endl << std::format("View size: {}", view.size).c_str() << "\n";
+
     const bool closed_view = unmap_view(&view);
     if (!closed_view)
     {
         std::cerr << "Failed to unmap view handle with unmap_view. \n";
     }
 
-    close_file_handle(&file_handle);
+    unmap_file(&file_handle);
 
     return 0;
 }
