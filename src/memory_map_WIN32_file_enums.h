@@ -1,8 +1,9 @@
-﻿#ifndef FILE_OPTIONS
-#define FILE_OPTIONS
+﻿#ifndef MMAP_WIN32_FILE_ENUMS
+#define MMAP_WIN32_FILE_ENUMS
 
 enum FilePermission
 {
+    FPERM_Invalid = 0,
     FPERM_Read    = (0x80000000L),
     FPERM_Write  = (0x40000000L),
     FPERM_Exec = (0x20000000L),
@@ -53,6 +54,7 @@ enum FileAttributeFlags
 
 enum PagePermissionFlags
 {
+    PPERM_Invalid = 0,                = 0x00,
     PPERM_NoAccess                    = 0x01,    
     PPERM_ReadOnly                    = 0x02,    
     PPERM_ReadWrite                   = 0x04,    

@@ -16,12 +16,12 @@ int main()
 
     bool isMapped = false, isMapClosed = false;
     bool isViewed = false, isViewClosed = false;
-    const bool success = get_file_handle_readonly(filePath, &file_handle);
+    const bool success = map_file_readonly(filePath, &file_handle);
     {
         query_file_size(&file_handle);
         printf("File size: %lu\n", file_handle.total_bytes);
         
-        isMapped = map_file(&file_handle, nullptr,
+        isMapped = map_file_win32(&file_handle, nullptr,
             PagePermissionFlags::PPERM_ReadOnly, 0, 0);
         {
             MappedView view {

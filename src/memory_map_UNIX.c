@@ -16,18 +16,6 @@ static bool translate_page_permissions(
     int* outProtection,
     int* outMappingFlags);
 
-bool get_file_handle(char const * const path,
-	FileHandle* outHandle,
-	enum FilePermission filePerm,
-	enum FileShareModeFlags share_mode,
-	enum FileOp fileOp,
-	enum FileAttributeFlags fileAttribs)
-{
-
-
-    // mmap();
-}
-
 bool get_file_handle_readonly(char const * const path, FileHandle* outHandle)
 {
     outHandle->file_ref = open(path, O_RDONLY);
@@ -50,23 +38,9 @@ void query_file_size(FileHandle * const fileHandle)
     fileHandle->total_bytes = st.st_size;
 }
 
-bool close_file_handle(FileHandle* fileHandle)
+bool unmap_file(FileHandle* fileHandle)
 {
     close(fileHandle->file_ref);
-}
-
-bool map_file(FileHandle * const fileHandle,
-	const char* sharedName,
-	enum PagePermissionFlags pagePerm,
-	unsigned long maxSizeHighBit,
-	unsigned long maxSizeLowBit )
-{
-
-}
-
-bool close_file_mapping(FileHandle * const fileHandle)
-{
-
 }
 
 bool map_view(FileHandle* const fileHandle, MappedView* outView,
