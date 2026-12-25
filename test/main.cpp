@@ -1,3 +1,4 @@
+#include "XVFS/file_api.h"
 #include <iostream>
 #include <XVFS/memory_map.h>
 #include <stdio.h>
@@ -20,7 +21,7 @@ int main()
     {
         query_file_size(&file_handle);
         printf("File size: %lu\n", file_handle.total_bytes);
-        
+
         isMapped = map_file(&file_handle, nullptr,
             PagePermissionFlags::PPERM_ReadOnly, 0, 0);
         {
@@ -70,6 +71,23 @@ int main()
     query_file_size(&file_handle);
 
     std::cout << std::format("Size: {}", file_handle.total_bytes).c_str() << "\n";
+
+
+    MappedView view { .data = NULL, .size = 0 };
+    const bool is_map_view_success = map_view(&file_handle, &view, MappingPermissionsFlags::MPERM_AllAccess, 0, 0, 57);
+    if (!is_map_view_success)
+    {
+        std::cerr << "Failed to map view with map_view. \n";
+    }
+
+    char* bytes = (char*)view.data;
+    fwrite(bytes, 1, view.size, stdout);
+
+    const bool closed_view = unmap_view(&view);
+    if (!closed_view)
+    {
+        std::cerr << "Failed to unmap view handle with unmap_view. \n";
+    }
 
     close_file_handle(&file_handle);
 

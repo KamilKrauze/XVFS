@@ -44,7 +44,7 @@ void query_file_size(FileHandle * const fileHandle)
     {
         return;
     }
-    
+
     LARGE_INTEGER size;
     if (!GetFileSizeEx(fileHandle->file_ref, &size))
     {
@@ -64,7 +64,7 @@ bool close_file_handle(FileHandle* fileHandle)
         return false;
     }
 
-    
+
     const bool success = CloseHandle(fileHandle->file_ref);
     if (success)
     {
@@ -87,7 +87,7 @@ bool map_file(FileHandle * const fileHandle,
     {
         return false;
     }
-    
+
     fileHandle->page_ref = CreateFileMappingA(
         fileHandle->file_ref,
         NULL,
@@ -111,13 +111,13 @@ bool close_file_mapping(FileHandle* const fileHandle)
     {
         return false;
     }
-    
+
     const bool success = CloseHandle(fileHandle->page_ref);
     if (success)
     {
         fileHandle->page_ref = NULL;
     }
-    
+
     return success;
 }
 
@@ -131,7 +131,7 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
     {
         return false;
     }
-    
+
     outView->data = MapViewOfFile(
             fileHandle->page_ref,
             mapPerm,
@@ -145,20 +145,20 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
         outView->size = 0;
         return false;
     }
-    
+
     outView->size = (byteCount == 0)
         ? fileHandle->total_bytes
         : byteCount;
-    
+
     return true;
 }
 
 bool unmap_view(MappedView* const viewHandle)
 {
-    const bool success =  UnmapViewOfFile(viewHandle->data);
+    const bool success = UnmapViewOfFile(viewHandle->data);
     viewHandle->data = NULL;
     viewHandle->size = 0;
-    
+
     return success;
 }
 

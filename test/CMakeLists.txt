@@ -10,7 +10,10 @@ file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
 "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
 )
 
-message(STATUS "Project source directory: ${CMAKE_CURRENT_SOURCE_DIR}")
+message(TRACE "Project source directory: ${CMAKE_CURRENT_SOURCE_DIR}")
+
+file(COPY hello.txt
+  DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 
 add_executable(XVFS.Test ${TEST_SOURCES})
 

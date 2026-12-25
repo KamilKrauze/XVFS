@@ -50,7 +50,8 @@ typedef struct mappedView
 extern "C" {
 #endif
 
-	
+
+
 bool get_file_handle(char const * const path,
 	FileHandle* outHandle,
 	enum FilePermission filePerm,
@@ -66,7 +67,7 @@ bool map_file(FileHandle * const fileHandle,
 	enum PagePermissionFlags pagePerm,
 	unsigned long maxSizeHighBit,
 	unsigned long maxSizeLowBit );
-	
+
 bool close_file_mapping(FileHandle * const fileHandle);
 
 bool map_view(FileHandle* const fileHandle, MappedView* outView,
@@ -75,7 +76,7 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
 	unsigned long offsetLowBit,
 	unsigned long long byteCount);
 bool unmap_view(MappedView* const viewHandle);
-	
+
 #ifdef __cplusplus
 }
 #endif

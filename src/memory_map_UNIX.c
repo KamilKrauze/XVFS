@@ -6,6 +6,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <sys/mman.h>
+#include <stdint.h>
+
+#if defined(__GNUG__)
+#include <cstddef>
+#endif
 
 static bool translate_mapping_permissions(
     enum MappingPermissionsFlags permissions,
@@ -35,7 +40,7 @@ bool get_file_handle_readonly(char const * const path, FileHandle* outHandle)
     {
         return false;
     }
-
+    return true;
 }
 
 void query_file_size(FileHandle * const fileHandle)
@@ -52,7 +57,19 @@ void query_file_size(FileHandle * const fileHandle)
 
 bool close_file_handle(FileHandle* fileHandle)
 {
-    close(fileHandle->file_ref);
+    if (fileHandle == NULL)
+    {
+        return false;
+    }
+
+    const bool result = close(fileHandle->file_ref) == 0;
+    if (result)
+    {
+        fileHandle->page_ref = NULL;
+        fileHandle->total_bytes = 0;
+    }
+
+    return result;
 }
 
 bool map_file(FileHandle * const fileHandle,
@@ -61,12 +78,12 @@ bool map_file(FileHandle * const fileHandle,
 	unsigned long maxSizeHighBit,
 	unsigned long maxSizeLowBit )
 {
-
+    return (fileHandle != NULL) && (sharedName != NULL);
 }
 
 bool close_file_mapping(FileHandle * const fileHandle)
 {
-
+    return (fileHandle != NULL);
 }
 
 bool map_view(FileHandle* const fileHandle, MappedView* outView,
@@ -76,16 +93,20 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
 	unsigned long long byteCount)
 {
     if (!fileHandle || !outView || fileHandle->file_ref < 0)
+    {
         return false;
+    }
 
     uint64_t offset =
         ((uint64_t)offsetHighBit << 32) |
         (uint64_t)offsetLowBit;
 
     if (byteCount == 0 ||
-        offset > fileHandle->fileSize ||
-        byteCount > fileHandle->fileSize - offset)
+        offset > fileHandle->total_bytes ||
+        byteCount > fileHandle->total_bytes - offset)
+    {
         return false;
+    }
 
     int prot = 0;
 
@@ -118,14 +139,14 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
         mappedSize,
         prot,
         MAP_PRIVATE,
-        fileHandle->fd,
+        fileHandle->file_ref,
         (off_t)alignedOffset
     );
 
     if (address == MAP_FAILED)
         return false;
 
-    outView->address = (char*)address + delta;
+    outView->data = (char*)address + delta;
     outView->size = (size_t)byteCount;
 
     return true;
@@ -133,7 +154,16 @@ bool map_view(FileHandle* const fileHandle, MappedView* outView,
 
 bool unmap_view(MappedView* const viewHandle)
 {
-    
+    if (viewHandle == NULL)
+    {
+        return false;
+    }
+
+    const int unmap_status_code = munmap(viewHandle->data, viewHandle->size);
+    viewHandle->data = NULL;
+    viewHandle->size = 0;
+
+    return unmap_status_code == 0;
 }
 
 /////////////////////////// STATICS //////////////////////////////////

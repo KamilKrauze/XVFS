@@ -2,8 +2,10 @@ cmake_minimum_required(VERSION 3.27)
 
 project(XVFS LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
 "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
@@ -15,9 +17,12 @@ file(GLOB_RECURSE HEADER_FILES CONFIGURE_DEPENDS
 "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
 )
 
-message(STATUS "Project source directory: ${CMAKE_CURRENT_SOURCE_DIR}")
+message(TRACE "Project sources list: ${SOURCE_FILES}")
+message(TRACE "Project headers list: ${HEADER_FILES}")
 
-add_library(XVFS STATIC 
+message(TRACE "Project source directory: ${CMAKE_CURRENT_SOURCE_DIR}")
+
+add_library(XVFS STATIC
 ${SOURCE_FILES}
 ${HEADER_FILES}
 )
