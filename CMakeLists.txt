@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.27)
 
+IF(WIN32)
+  # Temporary as current dev system
+  # has Clang compiler installed
+  # due to disk constraints.
+  set(CMAKE_C_COMPILER "clang")
+  set(CMAKE_CXX_COMPILER "clang++")
+ENDIF()
+
 project(XVFS LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)

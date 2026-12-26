@@ -39,10 +39,8 @@ int main()
             isViewClosed = unmap_view(&view);
 
         }
-        isMapClosed = close_file_mapping(&file_handle);
-
+        isMapClosed = unmap_file(&file_handle);
     }
-    close_file_handle(&file_handle);
 }
 
 #endif
