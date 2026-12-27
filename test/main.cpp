@@ -1,7 +1,6 @@
 #include "XVFS/file_api.h"
-#include <iostream>
 #include <XVFS/memory_map.h>
-#include <stdio.h>
+#include <cstdio>
 
 #ifdef PLATFORM_WINDOWS
 
@@ -13,23 +12,23 @@ int main()
         .total_bytes = 0
     };
 
-    const char* filePath =  "hello.txt";
+    const char* filePath = "hello.txt";
 
     bool isMapped = false, isMapClosed = false;
     bool isViewed = false, isViewClosed = false;
     const bool success = get_file_handle_readonly(filePath, &file_handle);
     {
         query_file_size(&file_handle);
-        printf("File size: %lu\n", file_handle.total_bytes);
+        printf("File size: %llu\n", file_handle.total_bytes);
 
-        isMapped = map_file(&file_handle, nullptr,
+        isMapped = map_file_win32(&file_handle, nullptr,
             PagePermissionFlags::PPERM_ReadOnly, 0, 0);
         {
             MappedView view {
                 .data = nullptr,
                 .size = 0,
             };
-            isViewed = map_view(&file_handle, &view, MappingPermissionsFlags::
+            isViewed = map_view_win32(&file_handle, &view, MappingPermissionsFlags::
                 MPERM_Read, 0, 0, 57);
             {
                 char* bytes = (char*)view.data;

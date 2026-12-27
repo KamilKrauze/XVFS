@@ -42,7 +42,7 @@ bool unmap_file(FileHandle * const p_file_handle)
     return close_file_handle(p_file_handle);
 }
 
-bool map_file(FileHandle * const fileHandle,
+bool map_file_win32(FileHandle * const fileHandle,
     const char* sharedName,
     enum PagePermissionFlags pagePerm,
     unsigned long maxSizeHighBit,
@@ -73,8 +73,7 @@ bool map_file(FileHandle * const fileHandle,
 
 bool close_file_mapping(FileHandle* const fileHandle)
 {
-    if (fileHandle == NULL ||
-            fileHandle->page_ref == NULL)
+    if (fileHandle == NULL || fileHandle->page_ref == NULL)
     {
         return false;
     }
@@ -88,7 +87,7 @@ bool close_file_mapping(FileHandle* const fileHandle)
     return success;
 }
 
-bool map_view(FileHandle* const fileHandle, MappedView* outView,
+bool map_view_win32(FileHandle* const fileHandle, MappedView* outView,
     enum MappingPermissionsFlags mapPerm,
     unsigned long offsetHighBit,
     unsigned long offsetLowBit,

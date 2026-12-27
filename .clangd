@@ -1,5 +1,22 @@
+
 CompileFlags:
   CompilationDatabase: build
+  Remove:
+    - -fconcepts-diagnostics-depth=*
+    - -fno-tree-loop-distribute-patterns
+
+Diagnostics:
+  UnusedIncludes: Strict
+
+---
+If:
+  PathMatch: include/XVFS/.*\.(h|hpp)
+CompileFlags:
   Add:
-    - -std=c++23
-    - -I./include
+    - -xc++
+    - -std=c++20
+
+InlayHints:
+  Enabled: true
+  ParameterNames: true
+  DeducedTypes: true
