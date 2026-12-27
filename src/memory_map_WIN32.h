@@ -73,13 +73,17 @@ inline bool __map_file_vpage(FileHandle * const p_file_handle,
         return false;
     }
 
-    p_file_handle->page_ref = CreateFileMappingA(
-        p_file_handle->file_ref,
-        NULL,
-        page_perms,
-        max_size_high_bits,
-        max_size_low_bits,
-        vpage_shared_name);
+    if (p_file_handle->page_ref == NULL)
+    {
+        p_file_handle->page_ref = CreateFileMappingA(
+            p_file_handle->file_ref,
+            NULL,
+            page_perms,
+            max_size_high_bits,
+            max_size_low_bits,
+            vpage_shared_name
+        );
+    }
 
     if (p_file_handle->page_ref == NULL)
     {

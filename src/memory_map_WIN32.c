@@ -77,11 +77,26 @@ bool map_view(
     const bool pperm_convert_result = fvpflags2pageperm_win32(permission_flags, &pperm_flags);
     const bool mperm_convert_result = fvpflags2mappermflags(permission_flags, &mperm_flags);
 
-    if (!pperm_convert_result && !mperm_convert_result)
+    if (!pperm_convert_result || !mperm_convert_result)
     {
         fprintf(stderr, "map_view(): Failed to convert to WIN32 page or mapping permission flags!\n");
         return false;
     }
+
+    SYSTEM_INFO sys_info = {};
+    GetSystemInfo(&sys_info);
+
+    const unsigned long long granularity = sys_info.dwAllocationGranularity;
+
+    const unsigned long long aligned_offset = offset_bytes - (offset_bytes % granularity);
+
+    const unsigned long long displacement = offset_bytes - aligned_offset;
+
+    const unsigned long long mapping_size = bytes + displacement;
+
+    const unsigned long offset_high = (unsigned long)(aligned_offset >> 32);
+
+    const unsigned long offset_low = (unsigned long)(aligned_offset & 0xFFFFFFFFULL);
 
     const bool win32_page_mapping_result = __map_file_vpage(
         p_in_file_handle,
@@ -100,8 +115,8 @@ bool map_view(
         p_in_file_handle,
         p_out_view_handle,
         mperm_flags,
-        offset_bytes & 0xFFFF0000,
-        offset_bytes & 0x0000FFFF,
+        offset_high,
+        offset_low,
         bytes);
 
     return map_view_result;
