@@ -1,6 +1,26 @@
 #include <XVFS/memory_map.h>
-#include <string_view>
+#include <cassert>
+#include <exception>
+#include <string>
 #include <iostream>
+
+template<typename T1>
+void assert_equal(T1 actual, T1 expected)
+{
+    try
+    {
+        bool is_true = actual == expected;
+        if (!is_true)
+        {
+            throw std::exception();
+        }
+    }
+    catch (std::exception e)
+    {
+        std::cout << "assert_equal() failed:" << std::endl << "Expected: " << expected << std::endl <<
+                    "Actual: " << actual << std::endl;
+    }
+}
 
 int main()
 {
@@ -11,14 +31,14 @@ int main()
         .total_bytes = 0,
     };
 
-    map_file(path, &file_handle, FileAccessLevelFlags::FA_Read);
+    map_file_readonly(path, &file_handle);
 
     query_file_size(&file_handle);
 
     printf("Size: %llu\n", file_handle.total_bytes);
 
     MappedView view { .data = nullptr, .size = 0 };
-    const bool is_map_view_success = map_view(&file_handle, &view, FileViewPermissionFlags::FVP_Read, ViewAccessPermissions::VAP_Private, 72, 0);
+    const bool is_map_view_success = map_view(&file_handle, &view, FileViewPermissionFlags::FVP_Read, ViewAccessPermissions::VAP_Shared, 72, 0);
     if (!is_map_view_success)
     {
         fprintf(stderr, "Failed to map view with map_view.\n");
@@ -32,6 +52,8 @@ int main()
     std::string str (bytes, view.size);
     printf("str.size: %lu\n", str.size());
     printf("str.c_str(): %s\n", str.c_str());
+
+    assert_equal(view.size, 72ull);
 
     const bool closed_view = unmap_view(&view);
     if (!closed_view)

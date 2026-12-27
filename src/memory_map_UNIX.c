@@ -135,8 +135,8 @@ bool map_view(
 
     size_t mappedSize = (size_t)bytes + delta;
 
-    int prot_flags = 0;
-    const bool prot_flags_conv_result = file_view_perms_to_native_prot_flags(permission_flags, &prot_flags);
+    int native_prot_flags = 0;
+    const bool prot_flags_conv_result = file_view_perms_to_native_prot_flags(permission_flags, &native_prot_flags);
 
     int native_access_flags = 0;
     const bool access_flags_conv_result = view_access_to_native_access(view_access_flags, &native_access_flags);
@@ -156,8 +156,8 @@ bool map_view(
     void* address = mmap(
         NULL,
         mappedSize,
-        prot_flags,
-        view_access_flags,
+        native_prot_flags,
+        native_access_flags,
         p_in_file_handle->file_ref,
         (off_t)aligned_offset
     );
