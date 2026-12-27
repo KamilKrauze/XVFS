@@ -11,11 +11,12 @@ int main()
         .total_bytes = 0
     };
 
-    const char* filePath = "hello.txt";
+    const char* file_path = "hello.txt";
 
-    bool isMapped = false, isMapClosed = false;
-    bool isViewed = false, isViewClosed = false;
-    isMapped = map_file(filePath, &file_handle, FileAccessLevelFlags::FA_Read);
+    bool is_mapped = false, is_mapped_closed = false;
+    bool is_viewed = false, is_viewed_closed = false;
+
+    is_mapped = map_file(file_path, &file_handle, FileAccessLevelFlags::FA_Read);
 
     query_file_size(&file_handle);
     printf("File size: %llu\n", file_handle.total_bytes);
@@ -24,7 +25,7 @@ int main()
         .data = nullptr,
         .size = 0,
     };
-    isViewed = map_view(
+    is_viewed = map_view(
         &file_handle, &view,
         FileViewPermissionFlags::FVP_Read,
         ViewAccessPermissions::VAP_Private,
@@ -34,9 +35,9 @@ int main()
         fwrite(bytes, 1, view.size, stdout);
     }
 
-    isViewClosed = unmap_view(&view);
+    is_viewed_closed = unmap_view(&view);
 
-isMapClosed = unmap_file(&file_handle);
+    is_mapped_closed = unmap_file(&file_handle);
 }
 
 #endif
