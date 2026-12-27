@@ -1,6 +1,5 @@
-#include "XVFS/file_api.h"
 #include <XVFS/memory_map.h>
-#include <cstdio>
+#include <stdio.h>
 
 #ifdef PLATFORM_WINDOWS
 
