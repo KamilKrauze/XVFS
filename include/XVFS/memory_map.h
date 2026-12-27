@@ -32,7 +32,7 @@ typedef struct fileHandle
 #error "Current platform is not supported"
 #endif
 	void* page_ref;
-	size_t total_bytes;
+	unsigned long long total_bytes;
 } FileHandle;
 
 /**
@@ -42,7 +42,7 @@ typedef struct fileHandle
 typedef struct mappedView
 {
 	void* data;
-	size_t size;
+	unsigned long long size;
 } MappedView;
 
 #ifdef __cplusplus

@@ -1,4 +1,5 @@
 #include "XVFS/memory_map.h"
+#include <stdbool.h>
 
 #if defined(PLATFORM_UNIX)
 
@@ -13,20 +14,20 @@
 #include <cstddef>
 #endif
 
-static void get_base_address(void* target_addr, size_t target_byte_count, void* base_addr_result, size_t* true_byte_count);
+static void get_base_address(void* target_addr, size_t target_byte_count, void** base_addr_result, size_t* true_byte_count);
 
 static bool translate_file_access_level(
     FileAccessLevelFlags file_access_flags,
     int* out_native_flags);
 
-static bool translate_mapping_permissions(
-    enum MappingPermissionsFlags permissions,
-    int* outProtection);
+static bool file_view_perms_to_native_prot_flags(
+    FileViewPermissionFlags permissions,
+    int* out_native_protection);
 
-static bool translate_page_permissions(
-    enum PagePermissionFlags permissions,
-    int* outProtection,
-    int* outMappingFlags);
+static bool view_access_to_native_access(
+    ViewAccessPermissions access_perms,
+    int* out_native_access
+);
 
 bool map_file(const char *const path, FileHandle *p_out_handle, FileAccessLevelFlags access_flags)
 {
@@ -134,10 +135,28 @@ bool map_view(
 
     size_t mappedSize = (size_t)bytes + delta;
 
+    int prot_flags = 0;
+    const bool prot_flags_conv_result = file_view_perms_to_native_prot_flags(permission_flags, &prot_flags);
+
+    int native_access_flags = 0;
+    const bool access_flags_conv_result = view_access_to_native_access(view_access_flags, &native_access_flags);
+
+    if (!prot_flags_conv_result)
+    {
+        fprintf(stderr, "map_view(): Failed to convert FileViewPerms to native protection flags");
+        return false;
+    }
+
+    if (!access_flags_conv_result)
+    {
+        fprintf(stderr, "map_view(): Failed to convert ViewAccessPerms to access flags");
+        return false;
+    }
+
     void* address = mmap(
         NULL,
         mappedSize,
-        permission_flags,
+        prot_flags,
         view_access_flags,
         p_in_file_handle->file_ref,
         (off_t)aligned_offset
@@ -146,6 +165,7 @@ bool map_view(
     if (address == MAP_FAILED)
     {
         fprintf(stderr, "map_view(): mmap() invocation failed.\n");
+        perror("map_view(): mmap() failed\n\t.");
         return false;
     }
 
@@ -165,7 +185,7 @@ bool unmap_view(MappedView * const p_view_handle)
 
     void* base_addr = NULL;
     size_t total_size = 0;
-    get_base_address(p_view_handle->data, p_view_handle->size, base_addr, &total_size);
+    get_base_address(p_view_handle->data, p_view_handle->size, &base_addr, &total_size);
 
     const int unmap_status_code = munmap(base_addr, total_size);
     const bool is_success = unmap_status_code == 0;
@@ -185,7 +205,7 @@ bool unmap_view(MappedView * const p_view_handle)
 
 static void get_base_address(
     void* target_addr, size_t target_byte_count,
-    void* base_addr_result, size_t* true_byte_count)
+    void** base_addr_result, size_t* true_byte_count)
 {
     if (target_addr == NULL)
     {
@@ -202,7 +222,7 @@ static void get_base_address(
     const uintptr_t ADDR = (uintptr_t)(target_addr);
     const uintptr_t OFFSET_IN_PAGE = ADDR % PAGE_SIZE;
 
-    base_addr_result = (void*)(ADDR - OFFSET_IN_PAGE);
+    *base_addr_result = (void*)(ADDR - OFFSET_IN_PAGE);
     *true_byte_count = target_byte_count + OFFSET_IN_PAGE;
 }
 
@@ -230,6 +250,48 @@ static bool translate_file_access_level(
             *out_native_flags = O_RDONLY;
             break;
         case FA_Exec:
+            return false;
+    }
+
+    return true;
+}
+
+
+static bool file_view_perms_to_native_prot_flags(
+    FileViewPermissionFlags permission_flags,
+    int* out_native_protection)
+{
+    bool result = false;
+
+    if (permission_flags & FVP_Read)
+    {
+        *out_native_protection |= PROT_READ;
+        result = true;
+    }
+
+    if (permission_flags & FVP_Write)
+    {
+        *out_native_protection |= PROT_WRITE;
+        result = true;
+    }
+
+    return result;
+}
+
+static bool view_access_to_native_access(
+    ViewAccessPermissions access_perms,
+    int* out_native_access
+)
+{
+    switch (access_perms)
+    {
+        case VAP_Private:
+            *out_native_access = MAP_PRIVATE;
+            break;
+        case VAP_Shared:
+            *out_native_access = MAP_SHARED;
+            break;
+        default:
             return false;
     }
 
