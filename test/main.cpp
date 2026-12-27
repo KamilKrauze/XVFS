@@ -15,30 +15,28 @@ int main()
 
     bool isMapped = false, isMapClosed = false;
     bool isViewed = false, isViewClosed = false;
-    const bool success = get_file_handle_readonly(filePath, &file_handle);
+    isMapped = map_file(filePath, &file_handle, FileAccessLevelFlags::FA_Read);
+
+    query_file_size(&file_handle);
+    printf("File size: %llu\n", file_handle.total_bytes);
+
+    MappedView view {
+        .data = nullptr,
+        .size = 0,
+    };
+    isViewed = map_view(
+        &file_handle, &view,
+        FileViewPermissionFlags::FVP_Read,
+        ViewAccessPermissions::VAP_Private,
+        57, 0);
     {
-        query_file_size(&file_handle);
-        printf("File size: %llu\n", file_handle.total_bytes);
-
-        isMapped = map_file_win32(&file_handle, nullptr,
-            PagePermissionFlags::PPERM_ReadOnly, 0, 0);
-        {
-            MappedView view {
-                .data = nullptr,
-                .size = 0,
-            };
-            isViewed = map_view_win32(&file_handle, &view, MappingPermissionsFlags::
-                MPERM_Read, 0, 0, 57);
-            {
-                char* bytes = (char*)view.data;
-                fwrite(bytes, 1, view.size, stdout);
-            }
-
-            isViewClosed = unmap_view(&view);
-
-        }
-        isMapClosed = unmap_file(&file_handle);
+        char* bytes = (char*)view.data;
+        fwrite(bytes, 1, view.size, stdout);
     }
+
+    isViewClosed = unmap_view(&view);
+
+isMapClosed = unmap_file(&file_handle);
 }
 
 #endif

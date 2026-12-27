@@ -8,8 +8,6 @@
 #if defined(PLATFORM_WINDOWS)
 
 #include <windows.h>
-#include "XVFS/file_api.h"
-
 #elif defined(PLATFORM_UNIX)
 
 #include <stddef.h>
@@ -65,7 +63,11 @@ typedef enum fileViewPermissionFlags
 	FVP_Invalid = 0,
 	FVP_Read = 1,
 	FVP_Write = 2,
-	FVP_Exec = 4,
+	FVP_ReadWrite = FVP_Write | FVP_Read,
+	FVP_Exec = 8,
+	FVP_Exec_ReadOnly = FVP_Exec | FVP_Read,
+	FVP_Exec_ReadWrite = FVP_Exec | FVP_Write | FVP_Read,
+	FVP_All = 64,
 } FileViewPermissionFlags;
 
 typedef enum viewAccessPermissions
@@ -125,29 +127,6 @@ bool map_view(
  * @return True if successfully un-mapped view.
  */
 bool unmap_view(MappedView * const p_view_handle);
-
-#ifdef PLATFORM_WINDOWS
-bool get_file_handle_win32(char const * const path,
-	FileHandle* outHandle,
-	enum FilePermission filePerm,
-	enum FileShareModeFlags share_mode,
-	enum FileOp fileOp,
-	enum FileAttributeFlags fileAttribs);
-bool get_file_handle_readonly(char const * const path, FileHandle* outHandle);
-bool close_file_handle(FileHandle* fileHandle);
-
-bool map_file_win32(FileHandle * const fileHandle,
-	const char* sharedName,
-	enum PagePermissionFlags pagePerm,
-	unsigned long maxSizeHighBit,
-	unsigned long maxSizeLowBit );
-
-bool map_view_win32(FileHandle* const fileHandle, MappedView* outView,
-	enum MappingPermissionsFlags mapPerm,
-	unsigned long offsetHighBit,
-	unsigned long offsetLowBit,
-	unsigned long long byteCount);
-#endif
 
 #ifdef __cplusplus
 }
