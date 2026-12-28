@@ -17,9 +17,15 @@ void assert_equal(T1 actual, T2 expected)
     }
     catch (std::exception e)
     {
-        std::cout << "assert_equal() failed:" << std::endl << "Expected: " << expected << std::endl <<
-                    "Actual: " << actual << std::endl;
+        std::cout   << "assert_equal() failed \n"
+                    << "Expected: \n" << expected << "\n"
+                    << "Actual: \n" << actual << "\n";
     }
+}
+
+void assert_equal_str(const std::string & actual, const std::string & expected)
+{
+    assert_equal(actual, expected);
 }
 
 int main()
@@ -52,7 +58,16 @@ int main()
     printf("str.size: %lu\n", str.size());
     printf("str.c_str(): %s\n", str.c_str());
 
-    assert_equal(str.size(), 72);
+    const std::string expected_str =
+        "Test lines1\n"
+        "Test lines2\n"
+        "Test lines3\n"
+        "Test lines4\n"
+        "Test lines5\n"
+        "Test lines6\n";
+
+    assert_equal(str.size(), expected_str.size());
+    assert_equal_str(str, expected_str);
 
     const bool closed_view = unmap_view(&view);
     if (!closed_view)
