@@ -39,6 +39,7 @@ int main()
     query_file_size(&file_handle);
 
     printf("Size: %llu\n", file_handle.total_bytes);
+    assert_equal(file_handle.total_bytes, 1766);
 
     MappedView view { .data = nullptr, .size = 0 };
     const bool is_map_view_success = map_view(&file_handle, &view, FileViewPermissionFlags::FVP_Read, ViewAccessPermissions::VAP_Shared, 72, 0);
