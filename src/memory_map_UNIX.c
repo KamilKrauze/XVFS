@@ -16,8 +16,8 @@
 
 static void get_base_address(void* target_addr, size_t target_byte_count, void** base_addr_result, size_t* true_byte_count);
 
-static bool translate_file_access_level(
-    FilePermissionFlags file_access_flags,
+static bool translate_file_perms_level_to_native(
+    FilePermissionFlags file_perms_flags,
     int* out_native_flags);
 
 static bool file_view_perms_to_native_prot_flags(
@@ -46,25 +46,25 @@ bool map_file(const char *const path, FileHandle *p_out_handle, FilePermissionFl
 {
     if (path == NULL || p_out_handle == NULL)
     {
-        fprintf_s(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p, p_out_handle: %p", path, p_out_handle);
+        fprintf(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p, p_out_handle: %p", path, p_out_handle);
         return false;
     }
 
     if (access_flags == FA_Invalid)
     {
-        fprintf_s(stderr, "map_file(): access_flags value is invalid %d", access_flags);
+        fprintf(stderr, "map_file(): access_flags value is invalid %d", access_flags);
         return false;
     }
 
     int out_native_flags = -1;
-    const bool conv_result = translate_file_access_level(access_flags, &out_native_flags)
+    const bool conv_result = translate_file_perms_level_to_native(access_flags, &out_native_flags);
     if (conv_result)
     {
         return false;
     }
 
     p_out_handle->file_ref = open(path, out_native_flags);
-    if (outHandle->file_ref == -1)
+    if (p_out_handle->file_ref == -1)
     {
         perror("map_file(): Failed to create file handle");
         return false;
@@ -82,7 +82,7 @@ bool map_file_readonly(char const * const path, FileHandle* outHandle)
     outHandle->file_ref = open(path, O_RDONLY);
     if (outHandle->file_ref == -1)
     {
-        perror("map_file_readonly(): Failed to create file handle to %s", path);
+        perror("map_file_readonly(): Failed to create file handle.");
         return false;
     }
 
@@ -258,8 +258,8 @@ static void get_base_address(
 }
 
 
-static bool translate_file_access_level(
-    FilePermissionFlags file_access_flags,
+static bool translate_file_perms_level_to_native(
+    FilePermissionFlags file_perms_flags,
     int* out_native_flags)
 {
     if (out_native_flags == NULL)
@@ -267,7 +267,7 @@ static bool translate_file_access_level(
         return false;
     }
 
-    switch (file_access_flags)
+    switch (file_perms_flags)
     {
         case FA_Invalid:
             return false;
@@ -322,6 +322,8 @@ static bool view_access_to_native_access(
         case VAP_Shared:
             *out_native_access = MAP_SHARED;
             break;
+        case VAP_Shared_Validated:
+            *out_native_access = MAP_SHARED_VALIDATE;
         default:
             return false;
     }

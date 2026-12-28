@@ -4,8 +4,8 @@
 #include <string>
 #include <iostream>
 
-template<typename T1>
-void assert_equal(T1 actual, T1 expected)
+template<typename T1, typename T2>
+void assert_equal(T1 actual, T2 expected)
 {
     try
     {
@@ -43,14 +43,16 @@ int main()
 
     printf("View Size: %llu\n", view.size);
 
+
     char* bytes = (char*)view.data;
     fwrite(bytes, 1, view.size, stdout);
+    assert_equal(view.size, 72);
 
     std::string str (bytes, view.size);
     printf("str.size: %lu\n", str.size());
     printf("str.c_str(): %s\n", str.c_str());
 
-    assert_equal(view.size, 72ull);
+    assert_equal(str.size(), 72);
 
     const bool closed_view = unmap_view(&view);
     if (!closed_view)
