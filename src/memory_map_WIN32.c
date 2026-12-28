@@ -18,7 +18,8 @@
     }
 
 
-    bool map_file(char const *const path, FileHandle *p_out_handle, FilePermissionFlags access_flags) {
+bool map_file(char const *const path, FileHandle *p_out_handle, FilePermissionFlags access_flags)
+{
     if (path == NULL || p_out_handle == NULL)
     {
         fprintf_s(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p\n\tp_out_handle: %p", path, p_out_handle);
@@ -43,7 +44,7 @@
     {
         share_mode_flags |= FS_Read;
     }
-    if (access_flags & FA_Read)
+    if (access_flags & FA_Write)
     {
         share_mode_flags |= FS_Write;
     }
