@@ -4,16 +4,35 @@
 
 #include "memory_map_WIN32.h"
 
-bool map_file(char const * const path, FileHandle* p_out_handle, FileAccessLevelFlags access_flags)
-{
+    void init_file_handle(FileHandle * const p_file_handle)
+    {
+        if (p_file_handle == NULL)
+        {
+            fprintf_s(stderr, "init_file_handle(): file_handle refernce is invalid or innaccessible.\n\tp_out_handle: %p", p_file_handle);
+            return;
+        }
+
+        p_file_handle->file_ref = NULL;
+        p_file_handle->page_ref = NULL;
+        p_file_handle->total_bytes = 0;
+    }
+
+
+    bool map_file(char const *const path, FileHandle *p_out_handle, FilePermissionFlags access_flags) {
     if (path == NULL || p_out_handle == NULL)
     {
-        fprintf_s(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p, p_out_handle: %p", path, p_out_handle);
+        fprintf_s(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p\n\tp_out_handle: %p", path, p_out_handle);
+        return false;
+    }
+
+    if (access_flags == FA_Invalid)
+    {
+        fprintf_s(stderr, "map_file(): access_flags value is invalid %d", access_flags);
         return false;
     }
 
     FilePermission file_perms;
-    const bool fperm_conv_result = falflags2fperm(access_flags, &file_perms);
+    const bool fperm_conv_result = fpflags2fperm(access_flags, &file_perms);
     if (fperm_conv_result == false)
     {
         return false;

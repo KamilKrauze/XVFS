@@ -17,7 +17,7 @@
 static void get_base_address(void* target_addr, size_t target_byte_count, void** base_addr_result, size_t* true_byte_count);
 
 static bool translate_file_access_level(
-    FileAccessLevelFlags file_access_flags,
+    FilePermissionFlags file_access_flags,
     int* out_native_flags);
 
 static bool file_view_perms_to_native_prot_flags(
@@ -29,18 +29,47 @@ static bool view_access_to_native_access(
     int* out_native_access
 );
 
-bool map_file(const char *const path, FileHandle *p_out_handle, FileAccessLevelFlags access_flags)
+void init_file_handle(FileHandle * const p_file_handle)
 {
-    if (path == NULL || p_out_handle == NULL || access_flags == FA_Invalid)
+    if (p_file_handle == NULL)
+    {
+        fprintf(stderr, "init_file_handle(): file_handle refernce is invalid or innaccessible.\n\tp_out_handle: %p", p_file_handle);
+        return;
+    }
+
+    p_file_handle->file_ref = (__int64_t)NULL;
+    p_file_handle->page_ref = NULL;
+    p_file_handle->total_bytes = 0;
+}
+
+bool map_file(const char *const path, FileHandle *p_out_handle, FilePermissionFlags access_flags)
+{
+    if (path == NULL || p_out_handle == NULL)
+    {
+        fprintf_s(stderr, "map_file(): References passed-in are invalid or innaccessible.\n\tpath: %p, p_out_handle: %p", path, p_out_handle);
+        return false;
+    }
+
+    if (access_flags == FA_Invalid)
+    {
+        fprintf_s(stderr, "map_file(): access_flags value is invalid %d", access_flags);
+        return false;
+    }
+
+    int out_native_flags = -1;
+    const bool conv_result = translate_file_access_level(access_flags, &out_native_flags)
+    if (conv_result)
     {
         return false;
     }
-    int out_native_flags = -1;
-    p_out_handle->file_ref = open(path,
-        translate_file_access_level(access_flags, &out_native_flags)
-    );
 
-    return !(p_out_handle->file_ref == -1);
+    p_out_handle->file_ref = open(path, out_native_flags);
+    if (outHandle->file_ref == -1)
+    {
+        perror("map_file(): Failed to create file handle");
+        return false;
+    }
+    return true;
 }
 
 bool map_file_readonly(char const * const path, FileHandle* outHandle)
@@ -53,8 +82,10 @@ bool map_file_readonly(char const * const path, FileHandle* outHandle)
     outHandle->file_ref = open(path, O_RDONLY);
     if (outHandle->file_ref == -1)
     {
+        perror("map_file_readonly(): Failed to create file handle to %s", path);
         return false;
     }
+
     return true;
 }
 
@@ -228,7 +259,7 @@ static void get_base_address(
 
 
 static bool translate_file_access_level(
-    FileAccessLevelFlags file_access_flags,
+    FilePermissionFlags file_access_flags,
     int* out_native_flags)
 {
     if (out_native_flags == NULL)

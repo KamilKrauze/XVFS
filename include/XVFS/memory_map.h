@@ -49,15 +49,22 @@ typedef struct mappedView
 extern "C" {
 #endif
 
-typedef enum fileAccessLevelFlags
+/**
+ * Bit-flags determining the access permissions of a file handle.
+ */
+typedef enum filePermissionFlags
 {
 	FA_Invalid = 0,
 	FA_Read = 1,
 	FA_Write = 2,
 	FA_Exec = 4,
 	FA_All = FA_Read | FA_Write | FA_Exec
-} FileAccessLevelFlags;
+} FilePermissionFlags;
 
+/**
+ * Bit flags determining
+ * permissions to the file view.
+ */
 typedef enum fileViewPermissionFlags
 {
 	FVP_Invalid = 0,
@@ -70,12 +77,22 @@ typedef enum fileViewPermissionFlags
 	FVP_All = 64,
 } FileViewPermissionFlags;
 
+/**
+ * Determines whether the file view is private or shared.
+ */
 typedef enum viewAccessPermissions
 {
     VAP_Private = 1,
     VAP_Shared = 2,
     VAP_Shared_Validated = 3,
 } ViewAccessPermissions;
+
+
+/**
+ * A simple cross platform function to initialise FileHandle data.
+ * @param file_handle Reference to FileHandle struct to be initialise.
+ */
+void init_file_handle(FileHandle * const p_file_handle);
 
 /**
  * Maps the file to virtual memory page using platform specific sys-calls.
@@ -85,7 +102,7 @@ typedef enum viewAccessPermissions
  * @param accessFlags Access level of file defined by platform-agnostic FileAccessLevel enum.
  * @return True if file handle was created successfully; Otherwise false.
  */
-bool map_file(char const * const path, FileHandle* p_out_handle, FileAccessLevelFlags access_flags);
+bool map_file(char const * const path, FileHandle* p_out_handle, FilePermissionFlags access_flags);
 
 bool map_file_readonly(char const * const path, FileHandle* p_out_handle);
 

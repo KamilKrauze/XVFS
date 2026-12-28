@@ -144,8 +144,8 @@ inline bool __map_view(
     return true;
 }
 
-static inline bool falflags2fperm(
-    FileAccessLevelFlags file_access_levels,
+static inline bool fpflags2fperm(
+    FilePermissionFlags file_access_levels,
     FilePermission* file_perms)
 {
     if (file_perms == NULL)

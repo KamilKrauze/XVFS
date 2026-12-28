@@ -25,11 +25,8 @@ void assert_equal(T1 actual, T1 expected)
 int main()
 {
     const char* path = "hello.txt";
-    FileHandle file_handle{
-        .file_ref = NULL,
-        .page_ref = nullptr,
-        .total_bytes = 0,
-    };
+    FileHandle file_handle;
+    init_file_handle(&file_handle);
 
     map_file_readonly(path, &file_handle);
 
