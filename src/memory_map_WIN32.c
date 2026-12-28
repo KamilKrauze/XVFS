@@ -4,18 +4,18 @@
 
 #include "memory_map_WIN32.h"
 
-    void init_file_handle(FileHandle * const p_file_handle)
+void init_file_handle(FileHandle * const p_file_handle)
+{
+    if (p_file_handle == NULL)
     {
-        if (p_file_handle == NULL)
-        {
-            fprintf_s(stderr, "init_file_handle(): file_handle refernce is invalid or innaccessible.\n\tp_out_handle: %p", p_file_handle);
-            return;
-        }
-
-        p_file_handle->file_ref = NULL;
-        p_file_handle->page_ref = NULL;
-        p_file_handle->total_bytes = 0;
+        fprintf_s(stderr, "init_file_handle(): file_handle refernce is invalid or innaccessible.\n\tp_out_handle: %p", p_file_handle);
+        return;
     }
+
+    p_file_handle->file_ref = NULL;
+    p_file_handle->page_ref = NULL;
+    p_file_handle->total_bytes = 0;
+}
 
 
 bool map_file(char const *const path, FileHandle *p_out_handle, FilePermissionFlags access_flags)
