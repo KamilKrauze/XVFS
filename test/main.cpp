@@ -5,6 +5,7 @@
 #include <iostream>
 #include <type_traits>
 #include <concepts>
+#include <format>
 
 template <typename T>
 concept NarrowStringLike =
