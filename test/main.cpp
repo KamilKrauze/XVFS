@@ -5,6 +5,9 @@
 #include <iostream>
 #include <type_traits>
 #include <concepts>
+#include <string>
+#include <string_view>
+#include <cstdio>
 
 template <typename T>
 concept NarrowStringLike =
@@ -24,15 +27,12 @@ inline void print(const StrT& msg, const Args&... args)
 {
     if constexpr (NarrowStringLike<StrT>)
     {
-        const std::string message = std::vformat(
-            std::string_view(msg), std::make_format_args(args...)
-        );
+        const std::string message = std::vformat(std::string_view(msg), std::make_format_args(args...));
         std::printf("%s", message.c_str());
-    } else
+    }
+    else
     {
-        const std::wstring message = std::vformat(
-            std::wstring_view(msg), std::make_wformat_args(args...)
-        );
+        const std::wstring message = std::vformat(std::wstring_view(msg), std::make_wformat_args(args...));
         std::wcout << message << L'\n';
     }
 }
